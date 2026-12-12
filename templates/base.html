@@ -1,0 +1,42 @@
+{% load static %}<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}kararsızım{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Kararsız kaldığın konuda herkese sor, oylarla karar ver.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="logo" href="/" aria-label="kararsızım ana sayfa">karars<span class="logo__i">ı</span>zım</a>
+      <nav class="topbar__nav" aria-label="Hesap">
+        {% if user.is_authenticated %}
+          <span class="topbar__user">@{{ user.username }}</span>
+          <a class="btn btn--primary" href="#">Anket oluştur</a>
+          {# Çıkış formu Faz 1'de (POST) eklenecek #}
+        {% else %}
+          <a class="btn btn--ghost" href="#">Giriş</a>
+          <a class="btn btn--primary" href="#">Kayıt ol</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message message--{{ message.tags }}" role="status">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
