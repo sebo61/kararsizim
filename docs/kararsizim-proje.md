@@ -318,7 +318,7 @@ Her faz bağımsız teslim edilebilir. Her fazın sonunda `python manage.py test
 - Çıkış POST ile.
 - Testler: geçerli kayıt; aynı e-posta (farklı harf büyüklüğüyle de) reddedilir; aynı kullanıcı adı (`Ali` / `ali`) reddedilir; geçersiz kullanıcı adı reddedilir; e-postayla giriş çalışır; e-posta hiçbir sayfa HTML'inde görünmez.
 
-**Bitti mi?** ☐ kayıt ☐ giriş ☐ çıkış ☐ testler yeşil
+**Bitti mi?** ☑ kayıt ☑ giriş ☑ çıkış ☑ testler yeşil
 
 ### Faz 2 — Anket oluşturma
 **Amaç:** Üyeler anket açabilsin.

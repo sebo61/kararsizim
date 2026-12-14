@@ -23,3 +23,121 @@ class UserModelTests(TestCase):
         get_user_model().objects.create_superuser("yonetici", "y@ornek.com", "Gizli-parola-123")
         self.client.login(username="yonetici", password="Gizli-parola-123")
         self.assertEqual(self.client.get("/admin/").status_code, 200)
+
+
+PASSWORD = "Gizli-parola-123"
+
+
+def register_data(**overrides):
+    data = {
+        "username": "ayse",
+        "email": "ayse@ornek.com",
+        "password1": PASSWORD,
+        "password2": PASSWORD,
+    }
+    data.update(overrides)
+    return data
+
+
+class RegisterTests(TestCase):
+    def setUp(self):
+        self.User = get_user_model()
+
+    def test_valid_registration_logs_in_and_redirects(self):
+        response = self.client.post("/kayit/", register_data(), follow=True)
+        self.assertRedirects(response, "/")
+        self.assertTrue(self.User.objects.filter(username="ayse").exists())
+        self.assertTrue(response.context["user"].is_authenticated)
+        self.assertContains(response, "Hoş geldin @ayse")
+
+    def test_duplicate_email_rejected_case_insensitive(self):
+        self.User.objects.create_user("mehmet", "ayse@ornek.com", PASSWORD)
+        response = self.client.post("/kayit/", register_data(email="AYSE@Ornek.com"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Bu e-posta adresiyle zaten bir hesap var.")
+        self.assertEqual(self.User.objects.count(), 1)
+
+    def test_duplicate_username_rejected_case_insensitive(self):
+        self.User.objects.create_user("Ali", "ali@ornek.com", PASSWORD)
+        response = self.client.post("/kayit/", register_data(username="ali"))
+        self.assertContains(response, "Bu kullanıcı adı zaten alınmış.")
+        self.assertEqual(self.User.objects.count(), 1)
+
+    def test_invalid_usernames_rejected(self):
+        for bad in ["ab", "a" * 31, "ali veli", "ali-veli", "çağrı", "ali@x"]:
+            with self.subTest(username=bad):
+                response = self.client.post("/kayit/", register_data(username=bad))
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(self.User.objects.exists())
+
+    def test_reserved_usernames_rejected(self):
+        for reserved in ["admin", "Admin", "kararsizim", "destek"]:
+            with self.subTest(username=reserved):
+                response = self.client.post("/kayit/", register_data(username=reserved))
+                self.assertContains(response, "Bu kullanıcı adı kullanılamaz.")
+        self.assertFalse(self.User.objects.exists())
+
+    def test_password_mismatch_and_weak_password_rejected(self):
+        self.client.post("/kayit/", register_data(password2="Baska-parola-456"))
+        self.client.post("/kayit/", register_data(password1="12345678", password2="12345678"))
+        self.assertFalse(self.User.objects.exists())
+
+    def test_email_stored_lowercase(self):
+        self.client.post("/kayit/", register_data(email="Ayse@Ornek.COM"))
+        self.assertEqual(self.User.objects.get().email, "ayse@ornek.com")
+
+    def test_logged_in_user_redirected_from_register(self):
+        user = self.User.objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        self.client.force_login(user)
+        self.assertRedirects(self.client.get("/kayit/"), "/")
+
+
+class LoginLogoutTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+
+    def test_login_with_email(self):
+        response = self.client.post("/giris/", {"username": "ayse@ornek.com", "password": PASSWORD})
+        self.assertRedirects(response, "/")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+
+    def test_login_with_email_case_insensitive(self):
+        response = self.client.post("/giris/", {"username": "AYSE@ornek.com", "password": PASSWORD})
+        self.assertRedirects(response, "/")
+
+    def test_login_with_username_not_allowed(self):
+        response = self.client.post("/giris/", {"username": "ayse", "password": PASSWORD})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_wrong_password_shows_turkish_error(self):
+        response = self.client.post("/giris/", {"username": "ayse@ornek.com", "password": "yanlis-parola"})
+        self.assertContains(response, "E-posta veya parola hatalı.")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_login_respects_next(self):
+        response = self.client.post(
+            "/giris/?next=/anket/yeni/",
+            {"username": "ayse@ornek.com", "password": PASSWORD, "next": "/anket/yeni/"},
+        )
+        self.assertRedirects(response, "/anket/yeni/", fetch_redirect_response=False)
+
+    def test_logout_requires_post(self):
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get("/cikis/").status_code, 405)
+        response = self.client.post("/cikis/")
+        self.assertRedirects(response, "/")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+
+class EmailPrivacyTests(TestCase):
+    def test_email_never_rendered_in_html(self):
+        user = get_user_model().objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        self.client.force_login(user)
+        for url in ["/", "/kayit/", "/giris/"]:
+            with self.subTest(url=url):
+                response = self.client.get(url, follow=True)
+                self.assertNotContains(response, "ayse@ornek.com")
+                self.assertNotContains(response, "ornek.com")
+        # Giriş yapmış kullanıcı adı üst barda görünür
+        self.assertContains(self.client.get("/"), "@ayse")

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Giriş · kararsızım{% endblock %}
+
+{% block content %}
+  <section class="card auth-card">
+    <h1>Giriş yap</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "_form_fields.html" %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button type="submit" class="btn btn--primary btn--block">Giriş yap</button>
+    </form>
+    <p class="auth-card__alt">Hesabın yok mu? <a href="{% url 'register' %}">Kayıt ol</a></p>
+  </section>
+{% endblock %}
