@@ -1,9 +1,38 @@
-# Kararsızım
+# CLAUDE.md
 
-Bu projenin tek doğruluk kaynağı **`docs/kararsizim-proje.md`** dosyasıdır.
-Her oturumun başında o dosyayı oku ve oradaki kurallara uy.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Kısa hatırlatma:
-- Her seferinde yalnızca bir faz yapılır; kullanıcı "Faz X'e başla" demeden sonraki faza geçme.
-- Faz sonunda: `python manage.py test`, kısa Türkçe özet, "Bitti mi?" listesini işaretle, testler yeşilse Türkçe kısa mesajla commit (push yok).
-- Sanal ortam: `.venv` (Python 3.13). Komutlar: `.venv\Scripts\python manage.py ...`
+## Kaynak doküman
+
+Ürün kararları, veri modeli, URL'ler, arayüz rehberi ve faz planının tek doğruluk kaynağı **`docs/kararsizim-proje.md`**'dir. Her oturumun başında onu oku; bu dosya yalnızca çalışma bilgisini özetler.
+
+Çalışma kuralları (dokümandan):
+- Her seferinde yalnızca bir faz yapılır; kullanıcı "Faz X'e başla" demeden sonraki faza geçme. Tamamlanan fazlar dokümandaki "Bitti mi?" listelerinde ☑ ile işaretlidir.
+- Faz sonunda: testler, kısa Türkçe özet, "Bitti mi?" listesini işaretle, testler yeşilse `main`'e Türkçe kısa mesajla commit (ör. `Faz 2: anket oluşturma formu`). Push yok.
+- `requirements.txt` dışına paket ekleme (önce sor). DRF, frontend framework/build, Docker, Supabase istemcisi/Auth yok.
+- Emin olmadığın ürün kararında tahmin etme, kullanıcıya sor. Arayüz Türkçe; kod ve dosya adları İngilizce.
+
+## Komutlar
+
+Sanal ortam `.venv` (Python 3.13). Etkinleştirmeden doğrudan çağır:
+
+```powershell
+.venv\Scripts\python manage.py runserver            # http://localhost:8000
+.venv\Scripts\python manage.py test                 # tüm testler
+.venv\Scripts\python manage.py test accounts        # tek uygulama
+.venv\Scripts\python manage.py test accounts.tests.LoginLogoutTests.test_login_with_email   # tek test
+.venv\Scripts\python manage.py makemigrations --check --dry-run   # eksik migration kontrolü
+.venv\Scripts\python manage.py check
+```
+
+Linter/formatter yapılandırılmamış. Browser önizlemesi için `.claude/launch.json` içinde `django` adlı yapılandırma var.
+
+## Mimari notları
+
+- **Ayarlar (`config/settings.py`):** Değerler ortam değişkeninden okunur, lokalde `.env` (gitignore'da; şablon `.env.example`). `DJANGO_DEBUG` varsayılanı **False**'tur ve DEBUG kapalıyken `DJANGO_SECRET_KEY` yoksa uygulama açılmaz. `DATABASE_URL` boşsa SQLite'a düşer — bunun için `dj_database_url.config()` değil `parse()` kullanılıyor, çünkü `config()` boş string'i tanımlı sayıp boş ayar döndürüyor. Postgres'te `DISABLE_SERVER_SIDE_CURSORS` açılır (Supabase transaction pooler).
+- **Kullanıcı modeli (`accounts.User`):** `AbstractUser` türevi; kullanıcı adı `Lower("username")` üzerinde büyük/küçük harf duyarsız benzersiz (DB kısıtı), e-posta `save()` içinde küçük harfe çevrilir. `RESERVED_USERNAMES` modelde tanımlı ama yalnızca `RegisterForm`'da uygulanır (model validator'ı değil), bu yüzden `createsuperuser` rezerve adlara izin verir.
+- **Kimlik doğrulama:** `AUTHENTICATION_BACKENDS` = `EmailBackend` (önce) + `ModelBackend`. Site girişi `/giris/` Django `LoginView` + `EmailLoginForm`; formun `username` alanı aslında `EmailField`, bu yüzden kullanıcı adıyla site girişi form seviyesinde reddedilir. `ModelBackend` admin girişinin kullanıcı adıyla çalışması için duruyor. Birden fazla backend olduğundan `login()` çağrılarında `backend=` verilmeli (bkz. `accounts/views.py`).
+- **URL'ler:** `config/urls.py` hem `accounts.urls` hem `polls.urls`'i kök (`""`) altına bağlar; Türkçe yollar (`/kayit/`, `/giris/`, `/cikis/`, `/anket/...`). URL adları (`poll_list`, `login`, `register`, `logout`) şablonlarda `{% url %}` ile kullanılır. Çıkış yalnızca POST (üst bardaki form).
+- **Şablonlar:** Proje seviyesinde `templates/` (uygulama içi şablon klasörü yok). Formlar `templates/_form_fields.html` ile çizilir: etiket, yardım metni (`<auto_id>_helptext` id'si Django'nun otomatik `aria-describedby`'si ile eşleşir) ve hatalar. Sayfalar `base.html`'i genişletir.
+- **Stil:** Tek dosya `static/css/main.css`; renk paleti ve seçenek renkleri (`--c1`…`--c5`) `:root` değişkenlerinde. Mobil öncelikli, içerik maks 640px; 480px altında üst bar menüsü logonun altına iner.
+- **Testler:** Her uygulamanın `tests.py` dosyasında. E-postanın hiçbir sayfa HTML'inde görünmemesi bir testle korunuyor (`EmailPrivacyTests`) — yeni sayfa eklenince bu teste ekle.
