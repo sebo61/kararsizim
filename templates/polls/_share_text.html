@@ -1,0 +1,1 @@
+{% spaceless %}{% if poll.description %}{{ poll.description|truncatechars:160 }}{% else %}@{{ poll.author.username }} kararsız: {{ poll.question }} Sen ne dersin? Oy ver, sonuçları gör.{% endif %}{% endspaceless %}

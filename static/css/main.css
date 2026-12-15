@@ -9,6 +9,13 @@
 
   --primary: #7B5CFF;       /* canlı mor — ana buton, linkler */
   --primary-soft: #EFEAFF;  /* mor tonu, arka plan vurgusu */
+  /* Metin ve buton zemini için koyu mor: --primary beyaz/soft üstünde AA'yı (4.5:1)
+     geçmez (4.36 / 3.71); bu ton 5.43 / 4.63. --primary logo, odak ve süslemede kalır. */
+  --primary-strong: #6A4BEF;
+  --primary-hover: #5B3BD6;
+  --danger: #C2185B;
+  /* Form alanı kenarı: alanın sınırı görülebilsin diye 3:1 (WCAG 1.4.11) */
+  --input-border: #8E87AE;
 
   /* Seçenek renkleri — her seçenek sırasına göre bir renk alır */
   --c1: #FF5C8A;  --c1-soft: #FFE8EF;   /* pembe */
@@ -35,7 +42,7 @@ body {
   line-height: 1.5;
 }
 
-a { color: var(--primary); }
+a { color: var(--primary-strong); }
 
 h1, h2, h3 { font-weight: 800; line-height: 1.2; margin: 0 0 .5rem; }
 h1 { font-size: 1.75rem; }
@@ -83,7 +90,7 @@ h1 { font-size: 1.75rem; }
 }
 .topbar__nav { display: flex; align-items: center; gap: .5rem; }
 .topbar__user { font-weight: 600; color: var(--text-muted); text-decoration: none; }
-.topbar__user:hover { color: var(--primary); }
+.topbar__user:hover { color: var(--primary-strong); }
 
 /* Dar ekranda menü logonun altına iner */
 @media (max-width: 480px) {
@@ -106,8 +113,10 @@ h1 { font-size: 1.75rem; }
   white-space: nowrap;
   cursor: pointer;
 }
-.btn--primary { background: var(--primary); color: #fff; }
-.btn--ghost { background: var(--primary-soft); color: var(--primary); }
+.btn--primary { background: var(--primary-strong); color: #fff; }
+.btn--primary:hover { background: var(--primary-hover); }
+.btn--ghost { background: var(--primary-soft); color: var(--primary-strong); }
+.btn--ghost:hover { box-shadow: inset 0 0 0 2px var(--primary); }
 
 /* Yerleşim */
 .container {
@@ -133,12 +142,45 @@ h1 { font-size: 1.75rem; }
 .message--success { background: var(--c3-soft); }
 .message--error { background: var(--c1-soft); }
 .message--warning { background: var(--c2-soft); }
+.message { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.message__close {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.message__close:hover { background: rgba(30, 27, 46, .08); }
+
+/* Klavye kullanıcıları için "İçeriğe geç" bağlantısı: odaklanınca görünür */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 10;
+  padding: .5rem 1rem;
+  border-radius: 999px;
+  background: var(--primary-strong);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus { top: .75rem; }
+main:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
   }
+  .vote-option:hover, .vote-option:focus-visible { transform: none; }
 }
 
 .inline-form { display: inline; margin: 0; }
@@ -156,12 +198,12 @@ h1 { font-size: 1.75rem; }
   font: inherit;
   color: var(--text);
   background: var(--bg);
-  border: 2px solid var(--border);
+  border: 2px solid var(--input-border);
   border-radius: var(--radius-sm);
 }
 .field input:focus { border-color: var(--primary); background: var(--surface); }
 .field__help { margin: .35rem 0 0; font-size: .875rem; color: var(--text-muted); }
-.field__error { margin: .35rem 0 0; font-size: .875rem; font-weight: 600; color: #C2185B; }
+.field__error { margin: .35rem 0 0; font-size: .875rem; font-weight: 600; color: var(--danger); }
 .field--error input { border-color: var(--c1); }
 
 .form-errors {
@@ -192,7 +234,7 @@ h1 { font-size: 1.75rem; }
   font: inherit;
   color: var(--text);
   background: var(--bg);
-  border: 2px solid var(--border);
+  border: 2px solid var(--input-border);
   border-radius: var(--radius-sm);
   resize: vertical;
 }
@@ -213,7 +255,7 @@ h1 { font-size: 1.75rem; }
   font: inherit;
   color: var(--text);
   background: var(--bg);
-  border: 2px solid var(--border);
+  border: 2px solid var(--input-border);
   border-radius: var(--radius-sm);
 }
 .choice-row input:focus { border-color: var(--primary); background: var(--surface); }
@@ -236,7 +278,7 @@ h1 { font-size: 1.75rem; }
   border: 0;
   border-radius: 50%;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-strong);
   font: inherit;
   font-size: 1.25rem;
   line-height: 1;
@@ -251,7 +293,8 @@ h1 { font-size: 1.75rem; }
 .color-4 { --color: var(--c4); --soft: var(--c4-soft); }
 .color-5 { --color: var(--c5); --soft: var(--c5-soft); }
 
-.btn--danger { background: #C2185B; color: #fff; }
+.btn--danger { background: var(--danger); color: #fff; }
+.btn--danger:hover { background: #A3144C; }
 .page-title { font-size: 1.25rem; margin-bottom: 1rem; }
 
 /* Akış */
@@ -259,10 +302,10 @@ h1 { font-size: 1.75rem; }
 .poll-card { padding: 1.25rem 1.5rem; }
 .poll-card__question { font-size: 1.2rem; margin-bottom: .25rem; }
 .poll-card__question a { color: var(--text); text-decoration: none; }
-.poll-card__question a:hover { color: var(--primary); }
+.poll-card__question a:hover { color: var(--primary-strong); }
 .poll-card__meta { margin: 0 0 .75rem; font-size: .9rem; }
 .poll-card__meta a, .poll__meta a { color: inherit; font-weight: 600; text-decoration: none; }
-.poll-card__meta a:hover, .poll__meta a:hover { color: var(--primary); }
+.poll-card__meta a:hover, .poll__meta a:hover { color: var(--primary-strong); }
 .poll-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .poll-card__cta { font-weight: 600; text-decoration: none; }
 .badge {
@@ -270,12 +313,18 @@ h1 { font-size: 1.75rem; }
   padding: .2rem .7rem;
   border-radius: 999px;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-strong);
   font-size: .85rem;
   font-weight: 600;
 }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.5rem; }
-.empty { text-align: center; }
+.empty { text-align: center; padding: 2.5rem 1.5rem; }
+.empty h1 { font-size: 1.5rem; }
+.empty p { margin: 0 0 1.25rem; }
+/* Boş durum ve hata sayfalarındaki beş renkli nokta (seçenek renkleri) */
+.dots { display: flex; justify-content: center; gap: .4rem; margin-bottom: 1.25rem; }
+.dots span { width: .8rem; height: .8rem; border-radius: 50%; background: var(--color); }
+.dots span:nth-child(2n) { transform: translateY(-.35rem); }
 
 /* Anket detayı */
 .poll__question { font-size: 1.6rem; }
@@ -283,7 +332,7 @@ h1 { font-size: 1.75rem; }
 .poll__description { margin: 0 0 1rem; }
 .poll__total { margin: 1rem 0 0; font-size: .9rem; }
 .poll__owner { margin: .5rem 0 0; font-size: .9rem; }
-.poll__owner a { color: #C2185B; }
+.poll__owner a { color: var(--danger); }
 
 .vote-form__hint { margin: 1.25rem 0 .5rem; font-weight: 600; }
 .vote-options { display: grid; gap: .6rem; }
@@ -303,7 +352,8 @@ h1 { font-size: 1.75rem; }
   cursor: pointer;
   transition: transform .15s ease, border-color .15s ease;
 }
-.vote-option:hover { transform: translateY(-2px); border-color: var(--color); }
+.vote-option:hover,
+.vote-option:focus-visible { transform: translateY(-2px); border-color: var(--color); }
 .vote-option:disabled { opacity: .6; cursor: wait; transform: none; }
 .vote-option__dot {
   flex: none;
@@ -318,8 +368,9 @@ h1 { font-size: 1.75rem; }
 .result__head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .3rem; }
 .result__text { font-weight: 600; overflow-wrap: anywhere; }
 .result__nums { flex: none; font-size: .9rem; color: var(--text-muted); }
-.result__mine { font-size: .85rem; color: var(--primary); white-space: nowrap; }
+.result__mine { font-size: .85rem; color: var(--primary-strong); white-space: nowrap; }
 .result__track { height: .8rem; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .result__bar { height: 100%; border-radius: 999px; background: var(--color); transition: width .6s ease; }
 
 .confirm-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+.poll__results:focus { outline: none; }

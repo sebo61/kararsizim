@@ -1,0 +1,26 @@
+{% load static %}<!DOCTYPE html>
+{# Hata sırasında bağlam ve veritabanı güvenilmez: base.html'i genişletmez, istek bilgisi kullanmaz. #}
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bir şeyler ters gitti · kararsızım</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="logo" href="/" aria-label="kararsızım ana sayfa">karars<span class="logo__i">ı</span>zım</a>
+    </div>
+  </header>
+  <main class="container">
+    <section class="card empty">
+      {% include "_dots.html" %}
+      <h1>Bir şeyler ters gitti.</h1>
+      <p class="muted">Sorun bizde. Birazdan tekrar dene.</p>
+      <a class="btn btn--primary" href="/">Ana sayfaya dön</a>
+    </section>
+  </main>
+</body>
+</html>

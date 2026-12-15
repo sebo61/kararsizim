@@ -356,7 +356,9 @@ Her faz bağımsız teslim edilebilir. Her fazın sonunda `python manage.py test
 - Mobil (375px) ve masaüstü kontrolü; klavye ile gezinme; `prefers-reduced-motion`.
 - Favicon (basit SVG) ve `<meta>` açıklaması, Open Graph başlığı (anket paylaşılınca soru görünsün).
 
-**Bitti mi?** ☐ mobilde düzgün ☐ kontrast AA ☐ klavyeyle tüm akış yapılabiliyor
+**Notlar (Faz 4):** Paletteki `--primary` (#7B5CFF) beyaz üstünde 4,36, `--primary-soft` üstünde 3,71 kontrast verip normal metinde AA'yı geçmediği için metin, bağlantı ve buton zemininde `--primary-strong` (#6A4BEF; 5,43 / 4,63) kullanılır; `--primary` logo, odak çerçevesi ve süslemelerde kalır. Form alanı kenarları `--input-border` (#8E87AE, 3:1) ile görünür hâle getirildi. Seçenek renkleri yalnızca nokta/çubuk gibi süslemede; yüzde ve oy sayısı her zaman metin olarak da yazılı. Zaman ifadesi `polls/templatetags/kararsizim.py` içindeki `ago` süzgeciyle: bir dakikadan kısa sürede "az önce", sonra yalnızca en büyük birim ("2 saat önce"), `<time datetime>` öğesi içinde. 500 sayfası `base.html`'i genişletmez (hata anında bağlam/veritabanı güvenilmez). Mesaj kutularının kapatma düğmesi JS ile görünür olur (`messages.js`); kapanınca odak içeriğe taşınır. JS'li oydan sonra odak sonuçlara taşınır. Sayfa başında "İçeriğe geç" bağlantısı var.
+
+**Bitti mi?** ☑ mobilde düzgün ☑ kontrast AA ☑ klavyeyle tüm akış yapılabiliyor
 
 ### Faz 5 — Supabase'e geçiş
 **Amaç:** Lokal SQLite yerine Supabase Postgres.

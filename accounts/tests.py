@@ -140,11 +140,12 @@ class EmailPrivacyTests(TestCase):
         Choice.objects.create(poll=poll, text="Bu", order=0)
         Choice.objects.create(poll=poll, text="Şu", order=1)
         urls = ["/", "/kayit/", "/giris/", "/anket/yeni/", f"/anket/{poll.pk}/",
-                f"/anket/{poll.pk}/sil/", "/u/ayse/"]
+                f"/anket/{poll.pk}/sil/", "/u/ayse/", "/olmayan-sayfa/"]
         for url in urls:
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)
-                self.assertNotContains(response, "ayse@ornek.com")
-                self.assertNotContains(response, "ornek.com")
+                status = 404 if url == "/olmayan-sayfa/" else 200
+                self.assertNotContains(response, "ayse@ornek.com", status_code=status)
+                self.assertNotContains(response, "ornek.com", status_code=status)
         # Giriş yapmış kullanıcı adı üst barda görünür
         self.assertContains(self.client.get("/"), "@ayse")

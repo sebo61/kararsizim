@@ -85,6 +85,8 @@
         if (data.ok) {
           renderResults(data);
           form.remove();
+          // Basılan düğme kalktı; klavye odağını sonuçlara taşı.
+          resultsBox.focus();
           return;
         }
         showError(data.error || "Oy kaydedilemedi. Sayfayı yenileyip tekrar dene.");

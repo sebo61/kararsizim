@@ -447,3 +447,110 @@ class PollDeleteTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/giris/", response["Location"])
         self.assertTrue(Poll.objects.exists())
+
+
+class AgoFilterTests(TestCase):
+    def render(self, value):
+        from .templatetags.kararsizim import ago
+
+        return ago(value)
+
+    def test_just_now(self):
+        from django.utils import timezone
+
+        html = self.render(timezone.now())
+        self.assertIn(">az önce</time>", html)
+
+    def test_single_largest_unit(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        html = self.render(timezone.now() - timedelta(hours=2, minutes=5))
+        self.assertIn("2\xa0saat önce", html)
+        self.assertNotIn("dakika", html)
+
+    def test_future_date_is_just_now(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        self.assertIn("az önce", self.render(timezone.now() + timedelta(minutes=3)))
+
+    def test_time_element_has_iso_datetime(self):
+        from django.utils import timezone
+
+        html = self.render(timezone.now())
+        self.assertRegex(html, r'<time datetime="\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+03:00"')
+
+    def test_card_shows_az_once(self):
+        author = get_user_model().objects.create_user("ali", "ali@ornek.com", PASSWORD)
+        make_poll(author)
+        response = self.client.get("/")
+        self.assertContains(response, "az önce")
+        self.assertNotContains(response, "0\xa0dakika")
+
+
+class ErrorPageTests(TestCase):
+    def test_404_page(self):
+        response = self.client.get("/olmayan-sayfa/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "404.html")
+        self.assertContains(response, "Bu sayfa yok.", status_code=404)
+        self.assertContains(response, "Anketlere dön", status_code=404)
+
+    def test_missing_poll_uses_404_page(self):
+        response = self.client.get("/anket/999/")
+        self.assertContains(response, "Bu sayfa yok.", status_code=404)
+
+    def test_500_page_renders_without_context(self):
+        from django.test import RequestFactory
+        from django.views.defaults import server_error
+
+        response = server_error(RequestFactory().get("/"))
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("Bir şeyler ters gitti.", response.content.decode())
+
+
+class MetaTagTests(TestCase):
+    def test_default_meta(self):
+        response = self.client.get("/")
+        self.assertContains(response, '<meta property="og:title" content="kararsızım">', html=False)
+        self.assertContains(response, 'rel="icon" href="/static/img/favicon.svg"')
+        self.assertContains(response, 'name="description"')
+
+    def test_poll_detail_og_title_is_question(self):
+        author = get_user_model().objects.create_user("ali", "ali@ornek.com", PASSWORD)
+        poll = make_poll(author, question="Kedi mi köpek mi?")
+        response = self.client.get(f"/anket/{poll.pk}/")
+        self.assertContains(response, '<meta property="og:title" content="Kedi mi köpek mi?">')
+        self.assertContains(response, f'content="http://testserver/anket/{poll.pk}/"')
+        self.assertContains(response, "@ali kararsız: Kedi mi köpek mi? Sen ne dersin?")
+
+    def test_og_description_uses_poll_description(self):
+        author = get_user_model().objects.create_user("ali", "ali@ornek.com", PASSWORD)
+        poll = make_poll(author, description="Akşam yemeği için.")
+        response = self.client.get(f"/anket/{poll.pk}/")
+        self.assertContains(response, '<meta property="og:description" content="Akşam yemeği için.">')
+
+    def test_question_is_escaped_in_meta(self):
+        author = get_user_model().objects.create_user("ali", "ali@ornek.com", PASSWORD)
+        poll = make_poll(author, question='"Tırnak" <b>mı</b>?')
+        response = self.client.get(f"/anket/{poll.pk}/")
+        self.assertContains(response, 'content="&quot;Tırnak&quot; &lt;b&gt;mı&lt;/b&gt;?"')
+
+
+class AccessibilityMarkupTests(TestCase):
+    def test_skip_link_and_main_target(self):
+        response = self.client.get("/")
+        self.assertContains(response, '<a class="skip-link" href="#icerik">İçeriğe geç</a>')
+        self.assertContains(response, 'id="icerik"')
+
+    def test_message_has_close_button(self):
+        user = get_user_model().objects.create_user("ali", "ali@ornek.com", PASSWORD)
+        self.client.force_login(user)
+        response = self.client.post(
+            "/anket/yeni/", {"question": "Hangisi olsun?", "choices": ["A", "B"]}, follow=True
+        )
+        self.assertContains(response, 'aria-label="Mesajı kapat"')
+        self.assertContains(response, "js/messages.js")

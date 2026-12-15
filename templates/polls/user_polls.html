@@ -8,6 +8,7 @@
     {% include "polls/_poll_feed.html" %}
   {% else %}
     <section class="card empty">
+      {% include "_dots.html" %}
       <p class="muted">@{{ author.username }} henüz anket açmamış.</p>
       {% if user == author %}<a class="btn btn--primary" href="{% url 'poll_create' %}">Anket oluştur</a>{% endif %}
     </section>

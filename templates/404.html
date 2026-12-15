@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Sayfa bulunamadı · kararsızım{% endblock %}
+
+{% block content %}
+  <section class="card empty">
+    {% include "_dots.html" %}
+    <h1>Bu sayfa yok.</h1>
+    <p class="muted">Bağlantı yanlış olabilir ya da anket silinmiş olabilir.</p>
+    <a class="btn btn--primary" href="{% url 'poll_list' %}">Anketlere dön</a>
+  </section>
+{% endblock %}
