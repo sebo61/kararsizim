@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}@{{ author.username }} · kararsızım{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">@{{ author.username }}</h1>
+  {% if page.object_list %}
+    {% include "polls/_poll_feed.html" %}
+  {% else %}
+    <section class="card empty">
+      <p class="muted">@{{ author.username }} henüz anket açmamış.</p>
+      {% if user == author %}<a class="btn btn--primary" href="{% url 'poll_create' %}">Anket oluştur</a>{% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

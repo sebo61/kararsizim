@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import MAX_CHOICES, MIN_CHOICES, Choice, Poll
+from .models import MAX_CHOICES, MIN_CHOICES, Choice, Poll, Vote
 
 
 class ChoiceInline(admin.TabularInline):
@@ -21,3 +21,11 @@ class PollAdmin(admin.ModelAdmin):
     list_select_related = ("author",)
     raw_id_fields = ("author",)
     inlines = [ChoiceInline]
+
+
+@admin.register(Vote)
+class VoteAdmin(admin.ModelAdmin):
+    list_display = ("poll", "choice", "user", "created_at")
+    list_select_related = ("poll", "choice", "user")
+    raw_id_fields = ("poll", "choice", "user")
+    readonly_fields = ("voter_token", "created_at")

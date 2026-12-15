@@ -1,17 +1,28 @@
+import hashlib
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Choice, Poll
+from .models import Choice, Poll, Vote
+from .utils import VOTER_COOKIE, poll_results
 
 PASSWORD = "Gizli-Parola-123"
 
 
-class SkeletonTests(TestCase):
-    def test_home_page(self):
+def make_poll(author, question="Bu akşam ne yapsam?", choices=("Sinema", "Yürüyüş"), **kwargs):
+    poll = Poll.objects.create(author=author, question=question, **kwargs)
+    for index, text in enumerate(choices):
+        Choice.objects.create(poll=poll, text=text, order=index)
+    return poll
+
+
+class HomeEmptyStateTests(TestCase):
+    def test_empty_state(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Kararsızım çalışıyor")
+        self.assertContains(response, "Henüz anket yok.")
+        self.assertContains(response, "İlk kararsızlığı sen paylaş!")
 
 
 class PollCreateTests(TestCase):
@@ -121,3 +132,318 @@ class PollDetailTests(TestCase):
 
     def test_missing_poll_returns_404(self):
         self.assertEqual(self.client.get("/anket/999/").status_code, 404)
+
+
+class VoteTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        self.member = User.objects.create_user("mehmet", "mehmet@ornek.com", PASSWORD)
+        self.poll = make_poll(self.owner)
+        self.sinema, self.yuruyus = self.poll.choices.all()
+        self.vote_url = reverse("vote", args=[self.poll.pk])
+        self.detail_url = reverse("poll_detail", args=[self.poll.pk])
+
+    def vote(self, choice, json=False):
+        headers = {"Accept": "application/json"} if json else {}
+        return self.client.post(self.vote_url, {"choice": choice.pk}, headers=headers)
+
+    def test_anonymous_vote_sets_signed_cookie_and_stores_hash(self):
+        response = self.vote(self.sinema)
+        self.assertRedirects(response, self.detail_url)
+        cookie = response.cookies[VOTER_COOKIE]
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Lax")
+        vote = Vote.objects.get()
+        self.assertIsNone(vote.user)
+        self.assertEqual(vote.choice, self.sinema)
+        # Çerezin kendisi değil, UUID'nin SHA-256 hash'i saklanır.
+        self.assertNotIn(vote.voter_token, cookie.value)
+        uuid_part = cookie.value.split(":")[0]
+        self.assertEqual(vote.voter_token, hashlib.sha256(uuid_part.encode()).hexdigest())
+
+    def test_anonymous_second_vote_with_same_cookie_rejected(self):
+        self.vote(self.sinema)
+        response = self.vote(self.yuruyus, json=True)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json(), {"ok": False, "error": "Bu ankete zaten oy verdiniz."})
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_anonymous_second_vote_without_js_shows_message(self):
+        self.vote(self.sinema)
+        response = self.client.post(self.vote_url, {"choice": self.yuruyus.pk}, follow=True)
+        self.assertRedirects(response, self.detail_url)
+        self.assertContains(response, "Bu ankete zaten oy verdiniz.")
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_tampered_cookie_treated_as_new_voter(self):
+        self.client.cookies[VOTER_COOKIE] = "sahte-deger"
+        response = self.vote(self.sinema)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(VOTER_COOKIE, response.cookies)
+        self.assertNotEqual(response.cookies[VOTER_COOKIE].value, "sahte-deger")
+
+    def test_member_vote_and_second_vote_rejected(self):
+        self.client.force_login(self.member)
+        response = self.vote(self.sinema, json=True)
+        self.assertEqual(response.status_code, 200)
+        vote = Vote.objects.get()
+        self.assertEqual(vote.user, self.member)
+        self.assertIsNone(vote.voter_token)
+        self.assertNotIn(VOTER_COOKIE, response.cookies)
+        response = self.vote(self.yuruyus, json=True)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_json_response_format(self):
+        response = self.vote(self.sinema, json=True)
+        self.assertEqual(
+            response.json(),
+            {
+                "ok": True,
+                "total": 1,
+                "voted_choice_id": self.sinema.pk,
+                "results": [
+                    {"id": self.sinema.pk, "text": "Sinema", "votes": 1, "percent": 100.0},
+                    {"id": self.yuruyus.pk, "text": "Yürüyüş", "votes": 0, "percent": 0.0},
+                ],
+            },
+        )
+
+    def test_choice_from_other_poll_rejected(self):
+        other = make_poll(self.owner, question="Başka bir anket", choices=("A", "B"))
+        response = self.client.post(
+            self.vote_url, {"choice": other.choices.first().pk}, headers={"Accept": "application/json"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "Geçersiz seçenek.")
+        self.assertFalse(Vote.objects.exists())
+
+    def test_missing_or_invalid_choice_rejected(self):
+        for value in ["", "abc", "999999"]:
+            with self.subTest(value=value):
+                response = self.client.post(
+                    self.vote_url, {"choice": value}, headers={"Accept": "application/json"}
+                )
+                self.assertEqual(response.status_code, 400)
+        self.assertFalse(Vote.objects.exists())
+
+    def test_get_not_allowed(self):
+        self.assertEqual(self.client.get(self.vote_url).status_code, 405)
+
+    def test_inactive_poll_cannot_be_voted(self):
+        self.poll.is_active = False
+        self.poll.save()
+        self.assertEqual(self.vote(self.sinema).status_code, 404)
+        self.assertFalse(Vote.objects.exists())
+
+    def test_vote_requires_csrf_token(self):
+        from django.test import Client
+
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(self.vote_url, {"choice": self.sinema.pk})
+        self.assertEqual(response.status_code, 403)
+
+    def test_registered_after_anonymous_vote_can_vote_again(self):
+        # Doküman 4.5 madde 6: çerez oyu hesaba bağlanmaz.
+        self.vote(self.sinema)
+        self.client.force_login(self.member)
+        self.assertEqual(self.vote(self.yuruyus, json=True).status_code, 200)
+        self.assertEqual(Vote.objects.count(), 2)
+
+    def test_deleting_member_keeps_votes_anonymously(self):
+        self.client.force_login(self.member)
+        self.vote(self.sinema)
+        own = make_poll(self.member, question="Mehmet'in anketi", choices=("X", "Y"))
+        Vote.objects.create(poll=own, choice=own.choices.first(), user=self.member)
+        self.member.delete()
+        vote = Vote.objects.get()  # kendi anketi ve oyu silindi, diğer oy kaldı
+        self.assertEqual(vote.poll, self.poll)
+        self.assertIsNone(vote.user)
+        self.assertEqual(len(vote.voter_token), 64)
+
+
+class PollDetailVisibilityTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        self.member = User.objects.create_user("mehmet", "mehmet@ornek.com", PASSWORD)
+        self.poll = make_poll(self.owner)
+        self.sinema = self.poll.choices.first()
+        self.url = reverse("poll_detail", args=[self.poll.pk])
+        Vote.objects.create(poll=self.poll, choice=self.sinema, voter_token="a" * 64)
+
+    def test_visitor_sees_buttons_and_total_only(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'name="choice"', count=2)
+        self.assertContains(response, "Sonuçlar oy verince görünür.")
+        self.assertNotContains(response, 'class="results"')
+        self.assertContains(response, "vote.js")
+
+    def test_after_vote_sees_results_without_buttons(self):
+        self.client.post(reverse("vote", args=[self.poll.pk]), {"choice": self.sinema.pk})
+        response = self.client.get(self.url)
+        self.assertContains(response, 'class="results"')
+        self.assertContains(response, "✓ Senin seçimin")
+        self.assertContains(response, "%100 · 2 oy")
+        self.assertNotContains(response, 'name="choice"')
+        self.assertNotContains(response, "vote.js")
+
+    def test_owner_without_vote_sees_results_and_buttons(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(self.url)
+        self.assertContains(response, 'class="results"')
+        self.assertContains(response, 'name="choice"', count=2)
+        self.assertContains(response, "Sen de oy ver:")
+        self.assertContains(response, "Anketi sil")
+
+    def test_owner_after_vote_sees_only_results(self):
+        self.client.force_login(self.owner)
+        self.client.post(reverse("vote", args=[self.poll.pk]), {"choice": self.sinema.pk})
+        response = self.client.get(self.url)
+        self.assertNotContains(response, 'name="choice"')
+        self.assertContains(response, "✓ Senin seçimin")
+
+    def test_other_member_does_not_see_delete_link(self):
+        self.client.force_login(self.member)
+        self.assertNotContains(self.client.get(self.url), "Anketi sil")
+
+
+class PollResultsTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        self.poll = make_poll(self.owner, choices=("A", "B", "C"))
+        self.a, self.b, self.c = self.poll.choices.all()
+
+    def test_zero_votes_no_division_error(self):
+        total, results = poll_results(self.poll)
+        self.assertEqual(total, 0)
+        self.assertEqual([r["percent"] for r in results], [0.0, 0.0, 0.0])
+
+    def test_percentages(self):
+        for i, choice in enumerate([self.a, self.a, self.b]):
+            Vote.objects.create(poll=self.poll, choice=choice, voter_token=f"{i}" * 64)
+        total, results = poll_results(self.poll)
+        self.assertEqual(total, 3)
+        self.assertEqual([r["percent"] for r in results], [66.7, 33.3, 0.0])
+        self.assertEqual([r["votes"] for r in results], [2, 1, 0])
+
+    def test_bar_width_not_localized(self):
+        for i, choice in enumerate([self.a, self.a, self.b]):
+            Vote.objects.create(poll=self.poll, choice=choice, voter_token=f"{i}" * 64)
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("poll_detail", args=[self.poll.pk]))
+        self.assertContains(response, "width: 66.7%")
+        self.assertContains(response, "%66,7 · 2 oy")
+
+
+class PollListTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.ayse = User.objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        self.ali = User.objects.create_user("Ali", "ali@ornek.com", PASSWORD)
+
+    def test_newest_first_with_vote_counts(self):
+        old = make_poll(self.ayse, question="Eski anket mi?")
+        new = make_poll(self.ali, question="Yeni anket mi?")
+        Vote.objects.create(poll=old, choice=old.choices.first(), voter_token="a" * 64)
+        response = self.client.get("/")
+        content = response.content.decode()
+        self.assertLess(content.index("Yeni anket mi?"), content.index("Eski anket mi?"))
+        self.assertContains(response, "1 oy")
+        self.assertContains(response, "@Ali")
+        self.assertContains(response, reverse("poll_detail", args=[new.pk]))
+
+    def test_inactive_polls_hidden(self):
+        make_poll(self.ayse, question="Gizlenmiş anket", is_active=False)
+        self.assertNotContains(self.client.get("/"), "Gizlenmiş anket")
+
+    def test_pagination_20_per_page(self):
+        for i in range(25):
+            make_poll(self.ayse, question=f"Anket numarası {i:02d}")
+        first = self.client.get("/")
+        self.assertContains(first, 'class="card poll-card"', count=20)
+        self.assertContains(first, "Sayfa 1 / 2")
+        second = self.client.get("/?sayfa=2")
+        self.assertContains(second, 'class="card poll-card"', count=5)
+        self.assertContains(self.client.get("/?sayfa=abc"), "Sayfa 1 / 2")
+
+    def test_cta_depends_on_vote(self):
+        poll = make_poll(self.ayse)
+        self.assertContains(self.client.get("/"), "Oy ver →")
+        self.client.post(reverse("vote", args=[poll.pk]), {"choice": poll.choices.first().pk})
+        self.assertContains(self.client.get("/"), "Sonuçları gör →")
+
+    def _queries_for_feed(self, polls, login=False):
+        for i in range(polls):
+            poll = make_poll(self.ayse if i % 2 else self.ali, question=f"Sorgu anketi {i}")
+            Vote.objects.create(poll=poll, choice=poll.choices.first(), voter_token=f"{i:064d}")
+        if login:
+            self.client.force_login(self.ayse)
+
+    def test_constant_queries_anonymous(self):
+        self._queries_for_feed(3)
+        with self.assertNumQueries(2):  # sayım + sayfa
+            self.client.get("/")
+        self._queries_for_feed(10)
+        with self.assertNumQueries(2):
+            self.client.get("/")
+
+    def test_constant_queries_member(self):
+        self._queries_for_feed(3, login=True)
+        with self.assertNumQueries(5):  # oturum + kullanıcı + sayım + sayfa + oy durumu
+            self.client.get("/")
+        self._queries_for_feed(10)
+        with self.assertNumQueries(5):
+            self.client.get("/")
+
+
+class UserPollsTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.ali = User.objects.create_user("Ali", "ali@ornek.com", PASSWORD)
+        self.ayse = User.objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        make_poll(self.ali, question="Ali'nin anketi")
+        make_poll(self.ayse, question="Ayşe'nin anketi")
+
+    def test_lists_only_users_polls_case_insensitive(self):
+        response = self.client.get("/u/ali/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "@Ali")
+        self.assertContains(response, "Ali&#x27;nin anketi")
+        self.assertNotContains(response, "Ayşe&#x27;nin anketi")
+
+    def test_unknown_user_404(self):
+        self.assertEqual(self.client.get("/u/yokboyle/").status_code, 404)
+
+
+class PollDeleteTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+        self.other = User.objects.create_user("mehmet", "mehmet@ornek.com", PASSWORD)
+        self.poll = make_poll(self.owner)
+        Vote.objects.create(poll=self.poll, choice=self.poll.choices.first(), user=self.other)
+        self.url = reverse("poll_delete", args=[self.poll.pk])
+
+    def test_owner_confirms_then_deletes(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Evet, sil")
+        self.assertTrue(Poll.objects.exists())
+        response = self.client.post(self.url)
+        self.assertRedirects(response, "/u/ayse/")
+        self.assertFalse(Poll.objects.exists())
+        self.assertFalse(Vote.objects.exists())
+
+    def test_other_user_cannot_delete(self):
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.post(self.url).status_code, 404)
+        self.assertTrue(Poll.objects.exists())
+
+    def test_anonymous_redirected_to_login(self):
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/giris/", response["Location"])
+        self.assertTrue(Poll.objects.exists())

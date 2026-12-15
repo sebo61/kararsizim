@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ poll.question }} · kararsızım{% endblock %}
 {% block meta_description %}{{ poll.question }}{% endblock %}
@@ -6,13 +7,36 @@
 {% block content %}
   <article class="card poll">
     <h1 class="poll__question">{{ poll.question }}</h1>
-    <p class="poll__meta muted">@{{ poll.author.username }} · {{ poll.created_at|timesince }} önce</p>
+    <p class="poll__meta muted"><a href="{% url 'user_polls' poll.author.username %}">@{{ poll.author.username }}</a> · {{ poll.created_at|timesince }} önce</p>
     {% if poll.description %}<p class="poll__description">{{ poll.description|linebreaksbr }}</p>{% endif %}
-    <ul class="choice-preview">
-      {% for choice in poll.choices.all %}
-        <li class="choice-preview__item"><span class="choice-row__dot" aria-hidden="true"></span>{{ choice.text }}</li>
-      {% endfor %}
-    </ul>
-    {# Oylama Faz 3'te gelecek #}
+
+    <div data-results{% if not show_results %} hidden{% endif %}>
+      {% if show_results %}{% include "polls/_results.html" %}{% endif %}
+    </div>
+
+    {% if show_form %}
+      <form method="post" action="{% url 'vote' poll.pk %}" class="vote-form" data-vote-form>
+        {% csrf_token %}
+        {% if show_results %}<p class="vote-form__hint">Sen de oy ver:</p>{% endif %}
+        <p class="form-errors" role="alert" data-vote-error hidden></p>
+        <div class="vote-options">
+          {% for choice in choices %}
+            <button type="submit" name="choice" value="{{ choice.pk }}" class="vote-option color-{{ choice.order|add:1 }}">
+              <span class="vote-option__dot" aria-hidden="true"></span>{{ choice.text }}
+            </button>
+          {% endfor %}
+        </div>
+      </form>
+    {% endif %}
+
+    <p class="poll__total muted"><span data-total>{{ total }}</span> oy{% if not show_results %} · Sonuçlar oy verince görünür.{% endif %}</p>
+
+    {% if is_owner %}
+      <p class="poll__owner"><a href="{% url 'poll_delete' poll.pk %}">Anketi sil</a></p>
+    {% endif %}
   </article>
+{% endblock %}
+
+{% block scripts %}
+  {% if show_form %}<script src="{% static 'js/vote.js' %}" defer></script>{% endif %}
 {% endblock %}

@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <section class="card hero">
-    <h1>Kararsızım çalışıyor</h1>
-    <p class="muted">İskelet hazır. Anketler yakında burada olacak.</p>
-  </section>
+  {% if page.object_list %}
+    <h1 class="page-title">Son anketler</h1>
+    {% include "polls/_poll_feed.html" %}
+  {% else %}
+    <section class="card empty">
+      <h1>Henüz anket yok.</h1>
+      <p class="muted">İlk kararsızlığı sen paylaş!</p>
+      <a class="btn btn--primary" href="{% url 'poll_create' %}">Anket oluştur</a>
+    </section>
+  {% endif %}
 {% endblock %}

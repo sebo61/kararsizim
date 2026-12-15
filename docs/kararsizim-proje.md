@@ -139,7 +139,7 @@ kararsizim/
 |---|---|---|
 | `poll` | FK → Poll, `CASCADE`, `related_name="votes"` | |
 | `choice` | FK → Choice, `CASCADE`, `related_name="votes"` | Seçenek bu ankete ait olmalı (view'da kontrol) |
-| `user` | FK → User, `null=True`, `SET_NULL` | Üye oyu |
+| `user` | FK → User, `null=True`, `anonymize_votes` (SET_NULL benzeri) | Üye oyu. Üye silinince oy korunur: `user` boşalır ve aynı UPDATE'te rastgele bir `voter_token` yazılır (aşağıdaki CheckConstraint bozulmasın diye) |
 | `voter_token` | CharField(64), `null=True`, `db_index=True` | Anonim oy: çerezdeki UUID'nin SHA-256 hash'i |
 | `created_at` | DateTimeField(auto_now_add) | |
 
@@ -157,6 +157,7 @@ kararsizim/
 5. Anketlerin bitiş süresi yok (sonraki fazlarda).
 6. Anonim oy verip sonra kayıt olan kişi aynı ankete üye olarak tekrar oy verebilir (prototip için kabul edildi; çerez oyu hesaba bağlanmaz).
 7. `/u/<username>/` büyük/küçük harf duyarsız eşleşir; kullanıcı adı kayıttaki haliyle gösterilir.
+8. Üye hesabı silinirse başka anketlere verdiği oylar sonuçlarda kalır, ama kimseye bağlı olmaz (anonimleşir). Kendi anketleri ve onlara gelen oylar silinir.
 
 ---
 
@@ -344,7 +345,9 @@ Her faz bağımsız teslim edilebilir. Her fazın sonunda `python manage.py test
 - Anket silme (yalnızca sahibi, onay sayfası/diyalogu, POST).
 - Testler: anonim oy verir ve çerez oluşur; aynı çerezle ikinci oy reddedilir; üye ikinci kez oy veremez; başka anketin seçeneğiyle oy reddedilir; yüzde hesapları doğru (0 oyda bölme hatası yok); başkası anketi silemez.
 
-**Bitti mi?** ☐ anonim oy ☐ üye oyu ☐ tekrar oy engeli ☐ JS'li ve JS'siz akış çalışıyor ☐ testler yeşil
+**Notlar (Faz 3):** Sayfalama parametresi `?sayfa=`. Başkasının anketini silme denemesi 404 döner. `annotate(Count)` içeren sorgularda Django `Meta.ordering`'i uygulamadığı için akış sırası view'da açıkça verilir. `vote.js` `Accept: application/json` başlığıyla JSON ister; başlık yoksa view redirect + mesaj döner.
+
+**Bitti mi?** ☑ anonim oy ☑ üye oyu ☑ tekrar oy engeli ☑ JS'li ve JS'siz akış çalışıyor ☑ testler yeşil
 
 ### Faz 4 — Arayüz cilası
 **Amaç:** Bölüm 7'deki görünümü tam uygulamak.

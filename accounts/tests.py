@@ -139,7 +139,9 @@ class EmailPrivacyTests(TestCase):
         poll = Poll.objects.create(author=user, question="Hangisini seçsem?")
         Choice.objects.create(poll=poll, text="Bu", order=0)
         Choice.objects.create(poll=poll, text="Şu", order=1)
-        for url in ["/", "/kayit/", "/giris/", "/anket/yeni/", f"/anket/{poll.pk}/"]:
+        urls = ["/", "/kayit/", "/giris/", "/anket/yeni/", f"/anket/{poll.pk}/",
+                f"/anket/{poll.pk}/sil/", "/u/ayse/"]
+        for url in urls:
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)
                 self.assertNotContains(response, "ayse@ornek.com")

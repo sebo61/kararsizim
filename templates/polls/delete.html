@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Anketi sil · kararsızım{% endblock %}
+
+{% block content %}
+  <section class="card auth-card">
+    <h1>Anketi sil</h1>
+    <p>“{{ poll.question }}” anketi ve tüm oyları kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+    <form method="post" class="confirm-actions">
+      {% csrf_token %}
+      <button type="submit" class="btn btn--danger">Evet, sil</button>
+      <a class="btn btn--ghost" href="{% url 'poll_detail' poll.pk %}">Vazgeç</a>
+    </form>
+  </section>
+{% endblock %}

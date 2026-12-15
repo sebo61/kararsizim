@@ -82,7 +82,8 @@ h1 { font-size: 1.75rem; }
   background: var(--c1);
 }
 .topbar__nav { display: flex; align-items: center; gap: .5rem; }
-.topbar__user { font-weight: 600; color: var(--text-muted); }
+.topbar__user { font-weight: 600; color: var(--text-muted); text-decoration: none; }
+.topbar__user:hover { color: var(--primary); }
 
 /* Dar ekranda menü logonun altına iner */
 @media (max-width: 480px) {
@@ -224,10 +225,10 @@ h1 { font-size: 1.75rem; }
   border-radius: 50%;
   background: var(--c1);
 }
-.choice-row:nth-child(2) .choice-row__dot, .choice-preview__item:nth-child(2) .choice-row__dot { background: var(--c2); }
-.choice-row:nth-child(3) .choice-row__dot, .choice-preview__item:nth-child(3) .choice-row__dot { background: var(--c3); }
-.choice-row:nth-child(4) .choice-row__dot, .choice-preview__item:nth-child(4) .choice-row__dot { background: var(--c4); }
-.choice-row:nth-child(5) .choice-row__dot, .choice-preview__item:nth-child(5) .choice-row__dot { background: var(--c5); }
+.choice-row:nth-child(2) .choice-row__dot { background: var(--c2); }
+.choice-row:nth-child(3) .choice-row__dot { background: var(--c3); }
+.choice-row:nth-child(4) .choice-row__dot { background: var(--c4); }
+.choice-row:nth-child(5) .choice-row__dot { background: var(--c5); }
 .choice-row__remove {
   flex: none;
   width: 2.25rem;
@@ -243,17 +244,82 @@ h1 { font-size: 1.75rem; }
 }
 .choice-row__remove:disabled, .btn:disabled { opacity: .4; cursor: not-allowed; }
 
-/* Anket detayı (Faz 2: önizleme) */
+/* Seçenek renkleri: sıraya göre */
+.color-1 { --color: var(--c1); --soft: var(--c1-soft); }
+.color-2 { --color: var(--c2); --soft: var(--c2-soft); }
+.color-3 { --color: var(--c3); --soft: var(--c3-soft); }
+.color-4 { --color: var(--c4); --soft: var(--c4-soft); }
+.color-5 { --color: var(--c5); --soft: var(--c5-soft); }
+
+.btn--danger { background: #C2185B; color: #fff; }
+.page-title { font-size: 1.25rem; margin-bottom: 1rem; }
+
+/* Akış */
+.feed { display: grid; gap: 1rem; }
+.poll-card { padding: 1.25rem 1.5rem; }
+.poll-card__question { font-size: 1.2rem; margin-bottom: .25rem; }
+.poll-card__question a { color: var(--text); text-decoration: none; }
+.poll-card__question a:hover { color: var(--primary); }
+.poll-card__meta { margin: 0 0 .75rem; font-size: .9rem; }
+.poll-card__meta a, .poll__meta a { color: inherit; font-weight: 600; text-decoration: none; }
+.poll-card__meta a:hover, .poll__meta a:hover { color: var(--primary); }
+.poll-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.poll-card__cta { font-weight: 600; text-decoration: none; }
+.badge {
+  display: inline-block;
+  padding: .2rem .7rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: .85rem;
+  font-weight: 600;
+}
+.pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.5rem; }
+.empty { text-align: center; }
+
+/* Anket detayı */
 .poll__question { font-size: 1.6rem; }
 .poll__meta { margin: 0 0 1rem; font-size: .9rem; }
 .poll__description { margin: 0 0 1rem; }
-.choice-preview { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.choice-preview__item {
+.poll__total { margin: 1rem 0 0; font-size: .9rem; }
+.poll__owner { margin: .5rem 0 0; font-size: .9rem; }
+.poll__owner a { color: #C2185B; }
+
+.vote-form__hint { margin: 1.25rem 0 .5rem; font-weight: 600; }
+.vote-options { display: grid; gap: .6rem; }
+.vote-option {
   display: flex;
   align-items: center;
-  gap: .6rem;
-  padding: .8rem 1rem;
+  gap: .75rem;
+  width: 100%;
+  padding: .9rem 1.1rem;
+  border: 2px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--primary-soft);
+  background: var(--soft);
+  color: var(--text);
+  font: inherit;
   font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
 }
+.vote-option:hover { transform: translateY(-2px); border-color: var(--color); }
+.vote-option:disabled { opacity: .6; cursor: wait; transform: none; }
+.vote-option__dot {
+  flex: none;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: var(--color);
+}
+
+/* Sonuçlar */
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.result__head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .3rem; }
+.result__text { font-weight: 600; overflow-wrap: anywhere; }
+.result__nums { flex: none; font-size: .9rem; color: var(--text-muted); }
+.result__mine { font-size: .85rem; color: var(--primary); white-space: nowrap; }
+.result__track { height: .8rem; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.result__bar { height: 100%; border-radius: 999px; background: var(--color); transition: width .6s ease; }
+
+.confirm-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }

@@ -1,0 +1,8 @@
+<article class="card poll-card">
+  <h2 class="poll-card__question"><a href="{% url 'poll_detail' poll.pk %}">{{ poll.question }}</a></h2>
+  <p class="poll-card__meta muted"><a href="{% url 'user_polls' poll.author.username %}">@{{ poll.author.username }}</a> · {{ poll.created_at|timesince }} önce</p>
+  <div class="poll-card__footer">
+    <span class="badge">{{ poll.total_votes }} oy</span>
+    <a class="poll-card__cta" href="{% url 'poll_detail' poll.pk %}">{% if poll.show_results %}Sonuçları gör →{% else %}Oy ver →{% endif %}</a>
+  </div>
+</article>

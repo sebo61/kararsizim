@@ -1,0 +1,11 @@
+<ul class="results">
+  {% for r in results %}
+    <li class="result color-{{ r.order|add:1 }}{% if r.id == voted_choice_id %} result--mine{% endif %}">
+      <div class="result__head">
+        <span class="result__text">{{ r.text }}{% if r.id == voted_choice_id %} <span class="result__mine">✓ Senin seçimin</span>{% endif %}</span>
+        <span class="result__nums">%{{ r.percent|floatformat:"-1" }} · {{ r.votes }} oy</span>
+      </div>
+      <div class="result__track"><div class="result__bar" style="width: {{ r.percent|stringformat:'.1f' }}%"></div></div>
+    </li>
+  {% endfor %}
+</ul>
