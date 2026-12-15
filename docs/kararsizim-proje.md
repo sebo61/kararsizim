@@ -371,7 +371,14 @@ Her faz bağımsız teslim edilebilir. Her fazın sonunda `python manage.py test
   2. Tüm tablolarda RLS'yi aç ve hiç policy tanımlama (bir migration ile: `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`). Django, tablo sahibi rolle bağlandığı için etkilenmez.
 - Supabase panelindeki "Advisors" uyarılarını kontrol et.
 
-**Bitti mi?** ☐ lokal uygulama Supabase'e bağlı çalışıyor ☐ migration'lar uygulandı ☐ Data API/RLS önlemi alındı
+**Notlar (Faz 5):**
+- Seçilen önlem **2. seçenek (RLS açık, policy yok)**. Tek seferlik migration yerine `polls/db.py:enable_rls` her `migrate` sonunda `post_migrate` sinyaliyle çalışır; `public` şemada RLS'si kapalı tablo kalırsa açar, böylece sonradan eklenen tablolar da kapsanır. SQLite'ta hiçbir şey yapmaz. Doğrulama: publishable key ile `/rest/v1/<tablo>` okuma `[]`, yazma 401 döndü.
+- Supabase'in direct adresi (`db.<ref>.supabase.co`) yalnızca IPv6; IPv6'sı olmayan ağlardan zaman aşımına uğrar. Lokal geliştirme ve `migrate` için **Session pooler (5432)** kullanılır, kullanıcı adı `postgres.<proje-ref>` biçimindedir.
+- Parolada `# @ : / ?` gibi karakterler varsa URL'de yüzde-kodlanmalıdır (`#` → `%23`).
+- psycopg 3'ün otomatik prepared statement'ı transaction pooler'da (6543) desteklenmediği için Postgres'te `OPTIONS["prepare_threshold"] = None`.
+- Advisors: yalnızca INFO düzeyinde "RLS Enabled No Policy" (bilerek) ve yeni veritabanında "Unused Index".
+
+**Bitti mi?** ☑ lokal uygulama Supabase'e bağlı çalışıyor ☑ migration'lar uygulandı ☑ Data API/RLS önlemi alındı
 
 ### Faz 6 — Vercel'e deployment
 **Amaç:** Canlı prototip.

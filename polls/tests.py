@@ -554,3 +554,41 @@ class AccessibilityMarkupTests(TestCase):
         )
         self.assertContains(response, 'aria-label="Mesajı kapat"')
         self.assertContains(response, "js/messages.js")
+
+
+class EnableRlsTests(TestCase):
+    def test_noop_on_sqlite(self):
+        from .db import enable_rls
+
+        self.assertEqual(enable_rls(), [])
+
+    def test_enables_rls_on_tables_without_it(self):
+        from unittest import mock
+
+        from .db import TABLES_WITHOUT_RLS, enable_rls
+
+        cursor = mock.MagicMock()
+        cursor.fetchall.return_value = [("polls_vote",), ("auth_group",)]
+        connection = mock.MagicMock(vendor="postgresql")
+        connection.cursor.return_value.__enter__.return_value = cursor
+        connection.ops.quote_name.side_effect = lambda name: f'"{name}"'
+        with mock.patch("polls.db.connections", {"default": connection}):
+            self.assertEqual(enable_rls(), ["polls_vote", "auth_group"])
+        executed = [call.args[0] for call in cursor.execute.call_args_list]
+        self.assertEqual(executed, [
+            TABLES_WITHOUT_RLS,
+            'ALTER TABLE "polls_vote" ENABLE ROW LEVEL SECURITY',
+            'ALTER TABLE "auth_group" ENABLE ROW LEVEL SECURITY',
+        ])
+
+    def test_connected_to_post_migrate(self):
+        from django.db.models.signals import post_migrate
+
+        from .db import enable_rls_after_migrate
+
+        from django.apps import apps
+
+        sender = apps.get_app_config("polls")
+        # disconnect() bağlı alıcı bulursa True döner; sonra geri bağla.
+        self.assertTrue(post_migrate.disconnect(sender=sender, dispatch_uid="polls_enable_rls"))
+        post_migrate.connect(enable_rls_after_migrate, sender=sender, dispatch_uid="polls_enable_rls")

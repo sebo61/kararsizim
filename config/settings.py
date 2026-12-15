@@ -86,8 +86,10 @@ DATABASES = {
     )
 }
 if DATABASES["default"]["ENGINE"].endswith("postgresql"):
-    # Supabase transaction pooler (6543) server-side cursor desteklemez
+    # Supabase transaction pooler (6543) server-side cursor ve prepared statement desteklemez.
+    # psycopg 3 aynı sorgu birkaç kez çalışınca otomatik prepare eder; None bunu kapatır.
     DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    DATABASES["default"].setdefault("OPTIONS", {})["prepare_threshold"] = None
 
 AUTH_USER_MODEL = "accounts.User"
 
