@@ -389,7 +389,13 @@ Her faz bağımsız teslim edilebilir. Her fazın sonunda `python manage.py test
 - Canlı sitede test: kayıt, giriş, anket oluştur, gizli sekmede anonim oy, çerezle tekrar oy engeli, CSRF hatası olmaması.
 - Not: Serverless ortamda ilk istek yavaş olabilir (cold start). Prototip için kabul edilebilir.
 
-**Bitti mi?** ☐ canlı URL çalışıyor ☐ statik dosyalar yükleniyor ☐ DEBUG kapalı ☐ uçtan uca akış canlıda test edildi
+**Notlar (Faz 6):**
+- Canlı adres: **https://kararsizim-lac.vercel.app** (Vercel projesi `kararsizim`; `kararsizim.vercel.app` dolu olduğu için Vercel `-lac` ekini verdi). `vercel.json` yok; Django `manage.py` ile tanındı, `collectstatic` build'de çalıştı, `/static/` Vercel CDN'den (`X-Vercel-Cache: HIT`) geliyor. Kodda değişiklik gerekmedi.
+- Deploy Vercel CLI ile lokalden yapılır (`npx vercel@latest deploy --prod`); Vercel hesabında GitHub bağlantısı olmadığı için Git entegrasyonu kurulmadı. `.vercelignore` `.env*`, `db.sqlite3`, `.venv`, `staticfiles` ve `docs`'u yüklemeden hariç tutar.
+- Ortam değişkenleri yalnızca **Production** ortamında: `DJANGO_SECRET_KEY` (yeni, rastgele), `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS=.vercel.app`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://kararsizim-lac.vercel.app`, `DATABASE_URL` (Session pooler adresinin 6543 portlu hâli = transaction pooler). Gizli değerler `.env`'den doğrudan CLI'ye aktarıldı. Özel alan adı eklenirse `ALLOWED_HOSTS` ve `CSRF_TRUSTED_ORIGINS` güncellenmeli.
+- Canlı test: kayıt, giriş, anket oluşturma (kullanıcı); anonim oy 200 + JSON, aynı çerezle ikinci oy 409; kendi origin'den form POST'u 403 değil, yabancı origin'den 403; 404 sayfası özel şablonla (DEBUG kapalı).
+
+**Bitti mi?** ☑ canlı URL çalışıyor ☑ statik dosyalar yükleniyor ☑ DEBUG kapalı ☑ uçtan uca akış canlıda test edildi
 
 ### Faz 7 — Sonraki adımlar (prototipten sonra, ayrı ayrı onaylanacak)
 Her biri ayrı bir mini faz. Kullanıcı seçmeden yapma.

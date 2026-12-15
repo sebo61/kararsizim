@@ -1,0 +1,11 @@
+# Vercel'e yüklenmeyecek dosyalar (CLI ile deploy ederken de geçerli)
+.env
+.env.*
+!.env.example
+db.sqlite3
+.venv/
+staticfiles/
+__pycache__/
+*.pyc
+.claude/
+docs/
