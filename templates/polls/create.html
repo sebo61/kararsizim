@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Anket oluştur · kararsızım{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h1>Anket oluştur</h1>
+    <p class="muted">Kararsız kaldığın konuyu sor, seçenekleri yaz, gerisini oylar halletsin.</p>
+    <form method="post" novalidate class="poll-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-errors" role="alert">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+      {% include "_field.html" with field=form.question %}
+      {% include "_field.html" with field=form.description %}
+
+      <fieldset class="choices{% if form.choices.errors %} field--error{% endif %}" data-min="{{ min_choices }}" data-max="{{ max_choices }}" aria-describedby="choices_help">
+        <legend>{{ form.choices.label }}</legend>
+        <p class="field__help" id="choices_help">{{ form.choices.help_text }}</p>
+        {% for error in form.choices.errors %}<p class="field__error" role="alert">{{ error }}</p>{% endfor %}
+        <ol class="choice-list" data-choice-list>
+          {% for value in form.choice_rows %}
+            <li class="choice-row" data-choice-row>
+              <span class="choice-row__dot" aria-hidden="true"></span>
+              <label class="visually-hidden" for="choice_{{ forloop.counter }}" data-choice-label>Seçenek {{ forloop.counter }}</label>
+              <input type="text" name="choices" id="choice_{{ forloop.counter }}" value="{{ value }}" maxlength="{{ choice_max_length }}" placeholder="Seçenek {{ forloop.counter }}" data-choice-input>
+              <button type="button" class="choice-row__remove" aria-label="Seçenek {{ forloop.counter }}'i kaldır" data-choice-remove hidden>×</button>
+            </li>
+          {% endfor %}
+        </ol>
+        <button type="button" class="btn btn--ghost choices__add" data-choice-add hidden>+ Seçenek ekle</button>
+      </fieldset>
+
+      <button type="submit" class="btn btn--primary btn--block">Anketi yayınla</button>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/create-poll.js' %}" defer></script>
+{% endblock %}

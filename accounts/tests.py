@@ -134,7 +134,12 @@ class EmailPrivacyTests(TestCase):
     def test_email_never_rendered_in_html(self):
         user = get_user_model().objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
         self.client.force_login(user)
-        for url in ["/", "/kayit/", "/giris/"]:
+        from polls.models import Choice, Poll
+
+        poll = Poll.objects.create(author=user, question="Hangisini seçsem?")
+        Choice.objects.create(poll=poll, text="Bu", order=0)
+        Choice.objects.create(poll=poll, text="Şu", order=1)
+        for url in ["/", "/kayit/", "/giris/", "/anket/yeni/", f"/anket/{poll.pk}/"]:
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)
                 self.assertNotContains(response, "ayse@ornek.com")

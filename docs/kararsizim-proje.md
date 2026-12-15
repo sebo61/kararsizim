@@ -329,7 +329,9 @@ Her faz bağımsız teslim edilebilir. Her fazın sonunda `python manage.py test
 - Kayıt tek `transaction.atomic()` içinde. Başarılıysa anket detayına yönlendir.
 - Testler: anonim kullanıcı `/anket/yeni/`'ye gidemez; 1 seçenek reddedilir; 6 seçenek reddedilir; tekrarlanan seçenek reddedilir; geçerli anket oluşur.
 
-**Bitti mi?** ☐ form çalışıyor ☐ 2–5 kuralı hem JS'te hem sunucuda ☐ testler yeşil
+**Seçim (Faz 2):** Formset yerine **aynı ada sahip çoklu input** (`name="choices"`) + `polls/forms.py` içindeki `ChoiceListField`. Gerekçe: formset'in yönetim formu (`TOTAL_FORMS`) ve satır başına indeksli adlar JS'te satır eklenip kaldırıldıkça yeniden numaralandırılmak zorunda; aynı adlı input'larda JS yalnızca satır ekler/siler. Doğrulama (boşları atma, 2–5, en fazla 80 karakter, büyük/küçük harf duyarsız tekrar — Türkçe "İ" dahil) tek alanda toplanır ve hatalar seçeneklerin altında görünür. Anket detay sayfası (`/anket/<pk>/`) bu fazda yalnızca soru ve seçenekleri gösterir; oylama Faz 3'te.
+
+**Bitti mi?** ☑ form çalışıyor ☑ 2–5 kuralı hem JS'te hem sunucuda ☑ testler yeşil
 
 ### Faz 3 — Akış, detay ve oylama
 **Amaç:** Ürünün kalbi.
