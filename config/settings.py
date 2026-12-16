@@ -121,6 +121,24 @@ LOGIN_URL = "/giris/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 
+# E-posta (parola sıfırlama). EMAIL_HOST tanımlıysa SMTP (Brevo), değilse lokal
+# geliştirmede e-postalar konsola yazılır. Testlerde Django kendisi locmem kullanır.
+EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = True
+    EMAIL_TIMEOUT = 10  # serverless: SMTP takılırsa isteği uzun süre bekletme
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Gönderen adres Brevo'da doğrulanmış olmalı.
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or "kararsızım <noreply@localhost>"
+
+# Sıfırlama bağlantısı 1 saat geçerli (Django varsayılanı 3 gün)
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

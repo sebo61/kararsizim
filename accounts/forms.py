@@ -1,10 +1,17 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    PasswordResetForm,
+    SetPasswordForm,
+    UserCreationForm,
+)
 
 from .models import RESERVED_USERNAMES
 
 User = get_user_model()
+
+PASSWORD_HELP_TEXT = "En az 8 karakter; çok yaygın ya da yalnızca rakamlardan oluşan parolalar kabul edilmez."
 
 
 class RegisterForm(UserCreationForm):
@@ -23,7 +30,7 @@ class RegisterForm(UserCreationForm):
         super().__init__(*args, **kwargs)
         self.fields["email"].required = True
         self.fields["password1"].label = "Parola"
-        self.fields["password1"].help_text = "En az 8 karakter; çok yaygın ya da yalnızca rakamlardan oluşan parolalar kabul edilmez."
+        self.fields["password1"].help_text = PASSWORD_HELP_TEXT
         self.fields["password2"].label = "Parola (tekrar)"
         self.fields["password2"].help_text = ""
         self.fields["username"].widget.attrs.update({"autocomplete": "username", "autofocus": True})
@@ -60,3 +67,29 @@ class EmailLoginForm(AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["password"].label = "Parola"
+
+
+class PasswordResetRequestForm(PasswordResetForm):
+    """"Parolamı unuttum": e-posta adresi ister.
+
+    Django'nun formu adres kayıtlı olmasa da hata vermez; böylece bir adresin
+    sitede kayıtlı olup olmadığı bu sayfadan anlaşılamaz.
+    """
+
+    email = forms.EmailField(
+        label="E-posta",
+        max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}),
+    )
+
+
+class NewPasswordForm(SetPasswordForm):
+    """Sıfırlama bağlantısından gelen kullanıcı yeni parolasını belirler."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].label = "Yeni parola"
+        self.fields["new_password1"].help_text = PASSWORD_HELP_TEXT
+        self.fields["new_password1"].widget.attrs.update({"autofocus": True})
+        self.fields["new_password2"].label = "Yeni parola (tekrar)"
+        self.fields["new_password2"].help_text = ""

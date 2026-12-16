@@ -406,7 +406,13 @@ Her biri ayrı bir mini faz. Kullanıcı seçmeden yapma.
 - **Akış sıralaması:** "En yeni" / "En çok oylanan" / "Henüz oy vermediklerim" sekmeleri.
 - **Kategori/etiket** (yemek, eğlence, alışveriş...).
 - **Paylaşım:** Anket linkini kopyala butonu, WhatsApp paylaşımı.
-- **Parola sıfırlama** (e-posta gönderimi için bir SMTP servisi gerekir).
+- ☑ **Parola sıfırlama** — yapıldı (Brevo SMTP), notlar aşağıda.
+
+**Notlar (Faz 7 / Parola sıfırlama):**
+- Django'nun hazır view'ları: `/parola-sifirla/` (istek), `/parola-sifirla/gonderildi/`, `/parola-sifirla/<uidb64>/<token>/` (yeni parola), `/parola-sifirla/tamam/`. Giriş sayfasında "Parolanı mı unuttun?" bağlantısı var.
+- Bağlantı **1 saat** geçerli (`PASSWORD_RESET_TIMEOUT`) ve tek kullanımlık. Kayıtlı olmayan e-postaya da aynı "e-postanı kontrol et" sayfası gösterilir (hesap varlığı sızdırılmaz). E-posta düz metin, Türkçe.
+- E-posta: `EMAIL_HOST` doluysa SMTP (TLS, 587), boşsa konsol backend'i (lokal geliştirme ve testler). Ortam değişkenleri: `EMAIL_HOST=smtp-relay.brevo.com`, `EMAIL_PORT`, `EMAIL_HOST_USER` (Brevo SMTP login), `EMAIL_HOST_PASSWORD` (SMTP anahtarı), `DEFAULT_FROM_EMAIL` (Brevo'da doğrulanmış gönderen). Vercel Production'da da tanımlı.
+- Brevo'da **Authorised IPs** engellemesi kapatıldı; Vercel'in IP'leri sabit olmadığı için açık kalırsa gönderim `525 Unauthorized IP address` ile reddedilir.
 - **KVKK:** Aydınlatma metni ve gizlilik sayfası, hesap silme.
 - **Bot koruması:** Kayıt formuna Cloudflare Turnstile veya benzeri.
 

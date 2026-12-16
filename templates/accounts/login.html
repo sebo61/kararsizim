@@ -11,6 +11,7 @@
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <button type="submit" class="btn btn--primary btn--block">Giriş yap</button>
     </form>
+    <p class="auth-card__alt"><a href="{% url 'password_reset' %}">Parolanı mı unuttun?</a></p>
     <p class="auth-card__alt">Hesabın yok mu? <a href="{% url 'register' %}">Kayıt ol</a></p>
   </section>
 {% endblock %}

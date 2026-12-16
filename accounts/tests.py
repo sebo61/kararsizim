@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
+from django.core import mail
 from django.test import TestCase
 
 
@@ -140,7 +141,8 @@ class EmailPrivacyTests(TestCase):
         Choice.objects.create(poll=poll, text="Bu", order=0)
         Choice.objects.create(poll=poll, text="Şu", order=1)
         urls = ["/", "/kayit/", "/giris/", "/anket/yeni/", f"/anket/{poll.pk}/",
-                f"/anket/{poll.pk}/sil/", "/u/ayse/", "/olmayan-sayfa/"]
+                f"/anket/{poll.pk}/sil/", "/u/ayse/", "/olmayan-sayfa/",
+                "/parola-sifirla/", "/parola-sifirla/gonderildi/", "/parola-sifirla/tamam/"]
         for url in urls:
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)
@@ -149,3 +151,63 @@ class EmailPrivacyTests(TestCase):
                 self.assertNotContains(response, "ornek.com", status_code=status)
         # Giriş yapmış kullanıcı adı üst barda görünür
         self.assertContains(self.client.get("/"), "@ayse")
+
+
+class PasswordResetTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("ayse", "ayse@ornek.com", PASSWORD)
+
+    def request_reset(self, email):
+        return self.client.post("/parola-sifirla/", {"email": email})
+
+    def reset_link(self):
+        body = mail.outbox[0].body
+        return next(line for line in body.splitlines() if "/parola-sifirla/" in line).strip()
+
+    def test_login_page_links_to_reset(self):
+        self.assertContains(self.client.get("/giris/"), 'href="/parola-sifirla/"')
+
+    def test_reset_email_sent_for_registered_email(self):
+        response = self.request_reset("AYSE@ornek.com")
+        self.assertRedirects(response, "/parola-sifirla/gonderildi/")
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["ayse@ornek.com"])
+        self.assertIn("parolanı yenile", message.subject)
+        self.assertIn("@ayse", message.body)
+        self.assertTrue(self.reset_link().startswith("http://testserver/parola-sifirla/"))
+
+    def test_unknown_email_looks_the_same_but_sends_nothing(self):
+        response = self.request_reset("yok@ornek.com")
+        self.assertRedirects(response, "/parola-sifirla/gonderildi/")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_link_sets_new_password_and_is_single_use(self):
+        self.request_reset("ayse@ornek.com")
+        link = self.reset_link().replace("http://testserver", "")
+        # Django jetonu oturuma taşıyıp "set-password" adresine yönlendirir
+        response = self.client.get(link, follow=True)
+        self.assertContains(response, "Yeni parola belirle")
+        form_url = response.redirect_chain[-1][0]
+        new_password = "Yepyeni-parola-456"
+        response = self.client.post(form_url, {"new_password1": new_password, "new_password2": new_password})
+        self.assertRedirects(response, "/parola-sifirla/tamam/")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new_password))
+        # Aynı bağlantı ikinci kez kullanılamaz
+        self.client.logout()
+        self.assertContains(self.client.get(link, follow=True), "Bağlantı geçersiz")
+
+    def test_weak_new_password_rejected_in_turkish(self):
+        self.request_reset("ayse@ornek.com")
+        link = self.reset_link().replace("http://testserver", "")
+        form_url = self.client.get(link, follow=True).redirect_chain[-1][0]
+        response = self.client.post(form_url, {"new_password1": "12345678", "new_password2": "12345678"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Yeni parola (tekrar)")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))
+
+    def test_tampered_link_is_invalid(self):
+        response = self.client.get("/parola-sifirla/MQ/yanlis-jeton/")
+        self.assertContains(response, "Bağlantı geçersiz")
