@@ -391,7 +391,7 @@ Her faz bağımsız teslim edilebilir. Her fazın sonunda `python manage.py test
 
 **Notlar (Faz 6):**
 - Canlı adres: **https://kararsizim-lac.vercel.app** (Vercel projesi `kararsizim`; `kararsizim.vercel.app` dolu olduğu için Vercel `-lac` ekini verdi). `vercel.json` yok; Django `manage.py` ile tanındı, `collectstatic` build'de çalıştı, `/static/` Vercel CDN'den (`X-Vercel-Cache: HIT`) geliyor. Kodda değişiklik gerekmedi.
-- Deploy Vercel CLI ile lokalden yapılır (`npx vercel@latest deploy --prod`); Vercel hesabında GitHub bağlantısı olmadığı için Git entegrasyonu kurulmadı. `.vercelignore` `.env*`, `db.sqlite3`, `.venv`, `staticfiles` ve `docs`'u yüklemeden hariç tutar.
+- İlk deploy'lar Vercel CLI ile lokalden yapıldı (`npx vercel@latest deploy --prod`). Sonradan proje GitHub `sebo61/kararsizim` deposuna bağlandı: `main`'e push canlıya otomatik deploy eder. Migration'lar yine elle çalıştırılır. `.vercelignore` `.env*`, `db.sqlite3`, `.venv`, `staticfiles` ve `docs`'u yüklemeden hariç tutar.
 - Ortam değişkenleri yalnızca **Production** ortamında: `DJANGO_SECRET_KEY` (yeni, rastgele), `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS=.vercel.app`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://kararsizim-lac.vercel.app`, `DATABASE_URL` (Session pooler adresinin 6543 portlu hâli = transaction pooler). Gizli değerler `.env`'den doğrudan CLI'ye aktarıldı. Özel alan adı eklenirse `ALLOWED_HOSTS` ve `CSRF_TRUSTED_ORIGINS` güncellenmeli.
 - Canlı test: kayıt, giriş, anket oluşturma (kullanıcı); anonim oy 200 + JSON, aynı çerezle ikinci oy 409; kendi origin'den form POST'u 403 değil, yabancı origin'den 403; 404 sayfası özel şablonla (DEBUG kapalı).
 

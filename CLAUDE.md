@@ -27,7 +27,7 @@ Sanal ortam `.venv` (Python 3.13). Etkinleştirmeden doğrudan çağır:
 
 `.env`'de `DATABASE_URL` doluysa testler Supabase'de geçici `test_postgres` veritabanında koşar (yavaş, ~2,5 dk). Pooler bağlantıyı açık tuttuğu için test sonunda veritabanı silinemeyebilir: `--keepdb` ile çalıştırıp ardından `DROP DATABASE test_postgres WITH (FORCE)` ile temizle. Hızlı yerel koşu için `DATABASE_URL`'i geçici olarak boşalt.
 
-Canlı site https://kararsizim-lac.vercel.app (Vercel projesi `kararsizim`, Git entegrasyonu yok). Deploy lokalden: `npx vercel@latest deploy --prod` (önce `npx vercel@latest login`). Ortam değişkenleri yalnızca Vercel Production'da; `DATABASE_URL` orada transaction pooler (6543). Migration build'de çalışmaz, lokalden Supabase'e karşı elle çalıştırılır. `.vercelignore` `.env*` ve `db.sqlite3`'ü yüklemeden hariç tutar.
+Canlı site https://kararsizim-lac.vercel.app (Vercel projesi `kararsizim`, GitHub `sebo61/kararsizim` deposuna bağlı): `main`'e push canlıya otomatik deploy eder; diğer branch'ler Preview olur ama ortam değişkenleri yalnızca Production'da olduğu için açılmaz. Gerekirse lokalden de deploy edilebilir: `npx vercel@latest deploy --prod`. Ortam değişkenleri yalnızca Vercel Production'da; `DATABASE_URL` orada transaction pooler (6543). Migration build'de çalışmaz, lokalden Supabase'e karşı elle çalıştırılır. `.vercelignore` `.env*` ve `db.sqlite3`'ü yüklemeden hariç tutar.
 
 Linter/formatter yapılandırılmamış. Browser önizlemesi için `.claude/launch.json` içinde `django` adlı yapılandırma var.
 
