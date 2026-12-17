@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 
 {% block content %}
+  <div class="messages">
+    <p class="message message--success">Merhaba! Bu mesaj GitHub'a push ile otomatik yayına geldi.</p>
+  </div>
   {% if page.object_list %}
     <h1 class="page-title">Son anketler</h1>
     {% include "polls/_poll_feed.html" %}
